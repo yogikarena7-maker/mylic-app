@@ -4,9 +4,9 @@
 // If temporary env var SUPABASE_SERVICE_ROLE_KEY is supplied in the shell session,
 // it also verifies DB-10..DB-12 and cleans up synthetic test data in a finally block.
 
-const fs = require("fs");
-const path = require("path");
-const { createClient } = require("@supabase/supabase-js");
+import fs from "fs";
+import path from "path";
+import { createClient } from "@supabase/supabase-js";
 
 function loadDotEnv() {
   const envPath = path.resolve(process.cwd(), ".env");
@@ -57,8 +57,8 @@ async function run() {
   }
 
   const ts = Date.now();
-  const emailA = `mylic.test.a.${ts}@example.com`;
-  const emailB = `mylic.test.b.${ts}@example.com`;
+  const emailA = `mylic.test.a.${ts}@mylic-academic.dev`;
+  const emailB = `mylic.test.b.${ts}@mylic-academic.dev`;
   const pass = `TestPass!${ts}`;
 
   const clientA = createClient(url, anonKey, {

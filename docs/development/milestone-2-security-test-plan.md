@@ -9,8 +9,8 @@
 
 - **Clients used in [scripts/test-milestone2-rls.mjs](../../scripts/test-milestone2-rls.mjs) and [milestone2_security_checks.sql](../../supabase/tests/milestone2_security_checks.sql):**
   - **Anon client (`EXPO_PUBLIC_SUPABASE_ANON_KEY`)** — simulates unauthenticated mobile requests.
-  - **User A JWT client** — dedicated synthetic test user A (`mylic.test.a.<ts>@example.com`).
-  - **User B JWT client** — dedicated synthetic test user B (`mylic.test.b.<ts>@example.com`).
+  - **User A JWT client** — dedicated synthetic test user A (`mylic.test.a.<ts>@mylic-academic.dev`).
+  - **User B JWT client** — dedicated synthetic test user B (`mylic.test.b.<ts>@mylic-academic.dev`).
   - **Server-only admin/service client** *(used only via temporary shell env var or SQL session, never in `src/`)* — simulates Supabase Auth admin setup/cleanup in a `try/finally` block and `pay` Edge Function calling `record_verified_demo_payment`.
 
 ---

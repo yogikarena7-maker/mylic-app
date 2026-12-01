@@ -61,7 +61,17 @@ BEGIN
   SELECT id INTO v_pol_b
   FROM public.policies WHERE user_id = v_user_b LIMIT 1;
 
-  -- 4a. Missing expected_amount for simulated_demo must fail
+  -- 4a. Wrong owner, missing amount, mismatch amount, bad currency, bad Razorpay sig must fail
+  v_err_caught := false;
+  BEGIN
+    PERFORM * FROM public.record_verified_demo_payment(v_user_a, v_pol_b, 'simulated_demo', 'sql-idem-own-01', 18450);
+  EXCEPTION WHEN OTHERS THEN
+    v_err_caught := true;
+  END;
+  IF NOT v_err_caught THEN
+    RAISE EXCEPTION 'Wrong policy owner was not rejected';
+  END IF;
+
   v_err_caught := false;
   BEGIN
     PERFORM * FROM public.record_verified_demo_payment(v_user_a, v_pol_a, 'simulated_demo', 'sql-idem-0001', NULL);
@@ -70,6 +80,42 @@ BEGIN
   END;
   IF NOT v_err_caught THEN
     RAISE EXCEPTION 'Missing expected_amount for simulated_demo was not rejected';
+  END IF;
+
+  v_err_caught := false;
+  BEGIN
+    PERFORM * FROM public.record_verified_demo_payment(v_user_a, v_pol_a, 'simulated_demo', 'sql-idem-badamt-01', 1);
+  EXCEPTION WHEN OTHERS THEN
+    v_err_caught := true;
+  END;
+  IF NOT v_err_caught THEN
+    RAISE EXCEPTION 'Mismatched expected_amount was not rejected';
+  END IF;
+
+  v_err_caught := false;
+  BEGIN
+    PERFORM * FROM public.record_verified_demo_payment(
+      v_user_a, v_pol_a, 'simulated_demo', 'sql-idem-badcur-01',
+      (SELECT premium_amount FROM public.policies WHERE id = v_pol_a), 'USD', NULL, false
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_err_caught := true;
+  END;
+  IF NOT v_err_caught THEN
+    RAISE EXCEPTION 'Non-INR currency was not rejected';
+  END IF;
+
+  v_err_caught := false;
+  BEGIN
+    PERFORM * FROM public.record_verified_demo_payment(
+      v_user_a, v_pol_a, 'razorpay_test', 'sql-idem-badsig-01',
+      (SELECT premium_amount FROM public.policies WHERE id = v_pol_a), 'INR', 'order_badsig_01', false
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_err_caught := true;
+  END;
+  IF NOT v_err_caught THEN
+    RAISE EXCEPTION 'Unverified Razorpay signature was not rejected';
   END IF;
 
   -- 4b. Valid simulated_demo payment succeeds
@@ -118,7 +164,7 @@ BEGIN
     RAISE EXCEPTION 'Idempotency reuse with different mode/order_id was not rejected';
   END IF;
 
-  -- 5. Verify ON DELETE RESTRICT on policies/profiles with payments (DB-10)
+  -- 5. Verify ON DELETE RESTRICT on policies & profiles with payments (DB-10)
   v_err_caught := false;
   BEGIN
     DELETE FROM public.policies WHERE id = v_pol_a;
@@ -127,6 +173,16 @@ BEGIN
   END;
   IF NOT v_err_caught THEN
     RAISE EXCEPTION 'ON DELETE RESTRICT did not block policy deletion';
+  END IF;
+
+  v_err_caught := false;
+  BEGIN
+    DELETE FROM public.profiles WHERE id = v_user_a;
+  EXCEPTION WHEN foreign_key_violation THEN
+    v_err_caught := true;
+  END;
+  IF NOT v_err_caught THEN
+    RAISE EXCEPTION 'ON DELETE RESTRICT did not block profile deletion';
   END IF;
 
   -- 6. Verify DB-12 seed repeatability preserves verified plans
