@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Expo & Build Artifacts
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.apk
+*.aab
+
+# Environment & Credentials (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Native generated folders
+/ios
+/android
+.kotlin/
+*.orig.*
+
+# Metro & Logs
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS
+.DS_Store
+Thumbs.db
