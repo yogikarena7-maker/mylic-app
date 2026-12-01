@@ -129,6 +129,29 @@ BEGIN
     RAISE EXCEPTION 'ON DELETE RESTRICT did not block policy deletion';
   END IF;
 
+  -- 6. Verify DB-12 seed repeatability preserves verified plans
+  UPDATE public.plans
+  SET source_url = 'https://licindia.in/example-verified-test', last_verified_at = CURRENT_DATE
+  WHERE id = 'umang';
+
+  INSERT INTO public.plans (
+    id, plan_number, name, category, tag, summary, color_gradient, icon_name,
+    demo_rate, min_age, max_age, term_label, perks, is_popular, sort_order,
+    is_demo_sample, verification_status, source_url, last_verified_at
+  )
+  VALUES (
+    'umang', '945', 'OVERWRITE_TEST', 'Whole Life', 'Test', 'Should not overwrite',
+    'from-lic-700 to-lic-600', 'infinity', 999, '90 days', '55 yrs', 'Till age 100',
+    '[]'::jsonb, true, 1, true, 'Prototype Sample — Unverified', NULL, NULL
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET name = EXCLUDED.name, demo_rate = EXCLUDED.demo_rate
+  WHERE public.plans.last_verified_at IS NULL AND public.plans.source_url IS NULL;
+
+  IF (SELECT name FROM public.plans WHERE id = 'umang') = 'OVERWRITE_TEST' THEN
+    RAISE EXCEPTION 'Verified plan row was overwritten by seed guard';
+  END IF;
+
   RAISE NOTICE 'ALL SQL SECURITY CHECKS PASSED SUCCESSFULLY';
 END;
 $$;
