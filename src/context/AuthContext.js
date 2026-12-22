@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -15,6 +16,9 @@ import { mapAuthErrorMessage } from "../utils/validation";
 
 export const AuthContext = createContext(null);
 
+const PROFILE_COLUMNS =
+  "id, full_name, demo_customer_code, profile_badge_label, preferred_language, reminders_enabled";
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [initializing, setInitializing] = useState(true);
@@ -22,45 +26,72 @@ export function AuthProvider({ children }) {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
   const [authError, setAuthError] = useState(null);
+  const updatingLanguageRef = useRef(false);
+  const updatingRemindersRef = useRef(false);
+  const profileRef = useRef(null);
+  const activeProfileFetchRef = useRef(null);
 
-  const fetchUserProfile = useCallback(async (userId) => {
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  const fetchUserProfile = useCallback(async (userId, { silent = false } = {}) => {
     if (!supabase || !userId) {
       setProfile(null);
       setProfileError(null);
       return null;
     }
 
-    setProfileLoading(true);
+    if (
+      activeProfileFetchRef.current &&
+      activeProfileFetchRef.current.userId === userId
+    ) {
+      return activeProfileFetchRef.current.promise;
+    }
+
+    if (!silent || profileRef.current?.id !== userId) {
+      setProfileLoading(true);
+    }
     setProfileError(null);
 
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(
-          "id, full_name, demo_customer_code, profile_badge_label, preferred_language, reminders_enabled"
-        )
-        .eq("id", userId)
-        .single();
+    const runPromise = (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select(PROFILE_COLUMNS)
+          .eq("id", userId)
+          .single();
 
-      if (error) {
-        setProfile(null);
+        if (error) {
+          if (!silent || profileRef.current?.id !== userId) {
+            setProfile(null);
+          }
+          setProfileError(
+            "Your demo profile could not be loaded yet. Please retry or check database setup."
+          );
+          return null;
+        }
+
+        setProfile(data);
+        return data;
+      } catch (_err) {
+        if (!silent || profileRef.current?.id !== userId) {
+          setProfile(null);
+        }
         setProfileError(
-          "Your demo profile could not be loaded yet. Please retry or check database setup."
+          "Unable to reach Supabase to load your profile. Check your connection."
         );
         return null;
+      } finally {
+        setProfileLoading(false);
+        if (activeProfileFetchRef.current?.userId === userId) {
+          activeProfileFetchRef.current = null;
+        }
       }
+    })();
 
-      setProfile(data);
-      return data;
-    } catch (_err) {
-      setProfile(null);
-      setProfileError(
-        "Unable to reach Supabase to load your profile. Check your connection."
-      );
-      return null;
-    } finally {
-      setProfileLoading(false);
-    }
+    activeProfileFetchRef.current = { userId, promise: runPromise };
+    return runPromise;
   }, []);
 
   useEffect(() => {
@@ -115,7 +146,10 @@ export function AuthProvider({ children }) {
           return;
         }
 
-        await fetchUserProfile(nextSession.user.id);
+        const silentRefresh =
+          event === "TOKEN_REFRESHED" &&
+          profileRef.current?.id === nextSession.user.id;
+        await fetchUserProfile(nextSession.user.id, { silent: silentRefresh });
       }
     );
 
@@ -189,20 +223,24 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    setProfile(null);
-    setProfileError(null);
     if (!supabase) {
+      setProfile(null);
+      setProfileError(null);
       setSession(null);
       return { error: null };
     }
     try {
       const { error } = await supabase.auth.signOut();
-      setSession(null);
       if (error) {
         return { error: mapAuthErrorMessage(error) };
       }
+      setProfile(null);
+      setProfileError(null);
+      setSession(null);
       return { error: null };
     } catch (err) {
+      setProfile(null);
+      setProfileError(null);
       setSession(null);
       return { error: mapAuthErrorMessage(err) };
     }
@@ -212,6 +250,68 @@ export function AuthProvider({ children }) {
     if (!session?.user?.id) return null;
     return fetchUserProfile(session.user.id);
   }, [fetchUserProfile, session?.user?.id]);
+
+  const updateProfilePreferences = useCallback(
+    async (patch) => {
+      if (!supabase || !session?.user?.id) {
+        return { data: null, error: "Session unavailable. Please sign in again." };
+      }
+
+      const safePatch = {};
+      if (
+        patch.preferred_language === "en" ||
+        patch.preferred_language === "hi"
+      ) {
+        safePatch.preferred_language = patch.preferred_language;
+      }
+      if (typeof patch.reminders_enabled === "boolean") {
+        safePatch.reminders_enabled = patch.reminders_enabled;
+      }
+
+      if (Object.keys(safePatch).length === 0) {
+        return { data: null, error: "No valid preference update requested." };
+      }
+
+      const lockRef =
+        "preferred_language" in safePatch && !("reminders_enabled" in safePatch)
+          ? updatingLanguageRef
+          : updatingRemindersRef;
+
+      if (lockRef.current) {
+        return { data: null, error: "A profile update is already in progress." };
+      }
+
+      lockRef.current = true;
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update(safePatch)
+          .eq("id", session.user.id)
+          .select(PROFILE_COLUMNS)
+          .single();
+
+        if (error || !data) {
+          return {
+            data: null,
+            error:
+              "Could not save your preference to Supabase. Check your connection and retry.",
+          };
+        }
+
+        setProfile(data);
+        setProfileError(null);
+        return { data, error: null };
+      } catch (_err) {
+        return {
+          data: null,
+          error: "Network error while saving preference. Check your connection.",
+        };
+      } finally {
+        lockRef.current = false;
+      }
+    },
+    [session?.user?.id]
+  );
 
   const value = useMemo(
     () => ({
@@ -228,6 +328,7 @@ export function AuthProvider({ children }) {
       resetPassword,
       signOut,
       refreshProfile,
+      updateProfilePreferences,
     }),
     [
       session,
@@ -241,6 +342,7 @@ export function AuthProvider({ children }) {
       resetPassword,
       signOut,
       refreshProfile,
+      updateProfilePreferences,
     ]
   );
 

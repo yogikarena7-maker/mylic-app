@@ -32,15 +32,29 @@ In `src/lib/supabase.js`, if `.env` still holds placeholder values, `isSupabaseC
 
 These secrets must **never** exist in `.env` on the mobile side. They will be configured later via `supabase secrets set` strictly inside Supabase Edge Functions (`mitra` and `pay`):
 
-| Secret Name | Target Edge Function | Milestone |
+| Secret Name | Target Edge Function / Script | Milestone |
 |---|---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` | `pay` (if needed beyond `SECURITY DEFINER` RPC) | Milestone 4+ |
-| `GEMINI_API_KEY` | `mitra` | Milestone 4 |
+| `SUPABASE_URL` | `mitra` (auto-injected in Supabase Edge Runtime) / `scripts/ingest-rag-docs.mjs` | Milestone 4 |
+| `SUPABASE_ANON_KEY` | `mitra` (auto-injected; used with caller JWT for RLS queries) | Milestone 4 |
+| `SUPABASE_SERVICE_ROLE_KEY` | `pay` / `mitra` (RAG RPC only) / `scripts/ingest-rag-docs.mjs` (shell-only) | Milestone 4+ |
+| `GEMINI_API_KEY` | `mitra` (`supabase secrets set GEMINI_API_KEY=...`) / `scripts/ingest-rag-docs.mjs` (shell-only) | Milestone 4 |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | `pay` *(optional test mode only)* | Milestone 4 |
+
+See [`docs/development/mitra-edge-function.md`](mitra-edge-function.md) for the full `mitra` Edge Function contract, security controls, timeout budget, and deployment prerequisites.
 
 ---
 
-## 3. Git Protection Checklist
+## 3. Local RAG Ingestion Script (`scripts/ingest-rag-docs.mjs`)
+
+- For `--dry-run`, no secrets or network calls are required:
+  ```bash
+  node scripts/ingest-rag-docs.mjs --dry-run
+  ```
+- For future approved live ingestion into Supabase `rag_documents` / `rag_chunks`, supply `GEMINI_API_KEY`, `SUPABASE_URL` (or `EXPO_PUBLIC_SUPABASE_URL`), and `SUPABASE_SERVICE_ROLE_KEY` **only** via temporary shell environment variables—never write `GEMINI_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY` into `.env`, `app.json`, or source files.
+
+---
+
+## 4. Git Protection Checklist
 
 - `.gitignore` explicitly excludes `.env` and `.env.*` while allowing `!.env.example`.
 - Before every commit, run `git status` to verify `.env` never appears as staged or untracked.

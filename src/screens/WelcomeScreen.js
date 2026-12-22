@@ -12,7 +12,7 @@ export default function WelcomeScreen({ onLogin, onSignUp }) {
   const { isConfigured, authError } = useAuth();
 
   return (
-    <SafeAreaView className="flex-1 bg-lic-900">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-lic-900">
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}

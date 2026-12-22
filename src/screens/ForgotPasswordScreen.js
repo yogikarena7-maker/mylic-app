@@ -50,10 +50,10 @@ export default function ForgotPasswordScreen({ onBack, onGoToLogin }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-lic-900">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-lic-900">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
@@ -93,7 +93,10 @@ export default function ForgotPasswordScreen({ onBack, onGoToLogin }) {
               ) : (
                 <>
                   {submitError ? (
-                    <View className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3">
+                    <View
+                      accessibilityLiveRegion="polite"
+                      className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3"
+                    >
                       <Text className="font-mukta text-xs text-rose-700">
                         {submitError}
                       </Text>

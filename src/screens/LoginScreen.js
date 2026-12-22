@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -27,6 +27,7 @@ export default function LoginScreen({
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const passwordInputRef = useRef(null);
 
   const handleLogin = async () => {
     if (submitting) return;
@@ -55,10 +56,10 @@ export default function LoginScreen({
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-lic-900">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-lic-900">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
@@ -75,7 +76,10 @@ export default function LoginScreen({
           <View className="flex-1 bg-[#f6f8fc] rounded-t-[32px] px-6 pt-6 pb-8 justify-between">
             <View className="bg-white rounded-3xl p-5 border border-slate-200/80">
               {submitError ? (
-                <View className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3">
+                <View
+                  accessibilityLiveRegion="polite"
+                  className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3"
+                >
                   <Text className="font-mukta text-xs text-rose-700">
                     {submitError}
                   </Text>
@@ -89,11 +93,14 @@ export default function LoginScreen({
                 placeholder="demo.student@example.com"
                 keyboardType="email-address"
                 autoComplete="email"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordInputRef.current?.focus()}
                 error={fieldErrors.email}
                 editable={!submitting}
               />
 
               <AppInput
+                ref={passwordInputRef}
                 label="Password"
                 value={password}
                 onChangeText={setPassword}
@@ -110,7 +117,9 @@ export default function LoginScreen({
                 <Pressable
                   onPress={onGoToForgotPassword}
                   disabled={submitting}
+                  accessibilityRole="button"
                   hitSlop={8}
+                  className="min-h-[44px] justify-center px-1"
                 >
                   <Text className="font-mukta-semibold text-xs text-lic-600">
                     Forgot password?
@@ -125,14 +134,16 @@ export default function LoginScreen({
                 icon={<LogIn size={18} color="#ffffff" />}
               />
 
-              <View className="mt-5 flex-row items-center justify-center gap-1">
+              <View className="mt-4 flex-row items-center justify-center gap-1">
                 <Text className="font-mukta text-sm text-slate-600">
                   New to MyLIC?
                 </Text>
                 <Pressable
                   onPress={onGoToSignUp}
                   disabled={submitting}
+                  accessibilityRole="button"
                   hitSlop={8}
+                  className="min-h-[44px] justify-center px-1.5"
                 >
                   <Text className="font-mukta-bold text-sm text-lic-700">
                     Create Account

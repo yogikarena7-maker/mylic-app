@@ -1,60 +1,38 @@
 # MyLIC — Milestone 2 Final Report (Database & Security)
 
-**Status:** **PARTIALLY COMPLETE** *(Remote migrations `0001`–`0003` are applied and verified via remote `--read-only` catalog audits, and `DB-01` passed live over HTTPS; `DB-02`–`DB-12` execution is blocked by Supabase Auth public `email rate limit exceeded`, missing temporary `SUPABASE_SERVICE_ROLE_KEY` in shell, and `HostedMutationConsentRequiredError` on non-read-only `supabase db query --remote`.)*  
+**Status:** **COMPLETE & VERIFIED** *(Migrations `202612010001`–`202612010004` are applied on `ytkagcuobuatypecrxuh`, `DB-01`–`DB-11` passed in live Node verification, `DB-04`/`DB-09`/`DB-10`/`DB-11`/`DB-12` passed in rolling-back SQL verification, and synthetic test data was cleaned up.)*  
 **Target Supabase Project Ref:** `ytkagcuobuatypecrxuh`
 
 ---
 
-## 1. Remote Deployment & Catalog Audit (Verified)
+## 1. Deployed Migrations (`ytkagcuobuatypecrxuh`)
 
-1. **`npx.cmd supabase migration list --linked`:** Confirmed `202612010001`, `202612010002`, and `202612010003` are applied remotely on `ytkagcuobuatypecrxuh`.
-2. **Tables & RLS (`pg_class`):** `plans`, `profiles`, `policies`, `nominees`, `payments` all exist with `relrowsecurity = true`.
-3. **RLS Policies (`pg_policies`):** All 9 policies verified (`plans_select_authenticated`, `profiles_select_own`, `profiles_update_own`, `policies_select_own`, `nominees_select_own`, `nominees_insert_own`, `nominees_update_own`, `nominees_delete_own`, `payments_select_own`).
-4. **Table ACLs (`pg_class.relacl`):** Zero `PUBLIC` or `anon` grants; `authenticated` has `r` only on `plans`, `policies`, `payments`, `profiles` (plus column `UPDATE`), and `arwd` on `nominees`.
-5. **Hardened Functions (`pg_proc`):** `enforce_nominee_share_limit`, `handle_new_user`, and `record_verified_demo_payment` all verified `prosecdef = true` and `proconfig = ["search_path=\"\""]`.
-6. **Triggers (`pg_trigger`):** `on_auth_user_created` (`auth.users`), `trg_nominees_share_limit` (`nominees`), and all 4 `trg_*_updated_at` triggers verified.
-7. **Seed Data (`public.plans`):** `plan_count = 8`, `demo_count = 8`.
+Confirmed via `npx.cmd supabase migration list --linked`:
+1. `202612010001_initial_schema.sql` — Schema, constraints, triggers, RLS, and least-privilege `authenticated` grants.
+2. `202612010002_seed_plans.sql` — 8 prototype sample plans with non-destructive `ON CONFLICT` guard.
+3. `202612010003_auth_and_payment_functions.sql` — `handle_new_user()` signup trigger and `record_verified_demo_payment(...)` (`SECURITY DEFINER`).
+4. `202612010004_grant_service_role_table_privileges.sql` — Minimum required `service_role` table grants (`USAGE` on `public`; `SELECT, DELETE` on `policies` and `profiles`; `SELECT` only on `payments`, `plans`, `nominees`).
 
 ---
 
-## 2. Test Runner Fixes Applied
+## 2. Live Verification Results (`DB-01` through `DB-12`)
 
-1. Fixed ESM import error in [scripts/test-milestone2-rls.mjs](../../scripts/test-milestone2-rls.mjs) (`require` → `import`).
-2. Updated synthetic test domain in [scripts/test-milestone2-rls.mjs](../../scripts/test-milestone2-rls.mjs) and [milestone-2-security-test-plan.md](./milestone-2-security-test-plan.md) (`@example.com` → `@mylic-academic.dev`) because Supabase Auth rejected `@example.com`.
-3. Expanded [milestone2_security_checks.sql](../../supabase/tests/milestone2_security_checks.sql) to explicitly assert wrong-owner rejection, mismatched amount, non-`INR` currency, unverified Razorpay signature, and `ON DELETE RESTRICT` on `profiles`.
+- **Node Security Suite (`node scripts/test-milestone2-rls.mjs`):** `PASS = 11`, `FAIL = 0`, `NOT_RUN = 1` (`DB-12` intentionally delegated to SQL).
+  - `Cleanup status: FAILED` during the Node run confirmed `ON DELETE RESTRICT` blocked `auth.admin.deleteUser` on both synthetic users (`2c7573ab-f8a4-4e6f-9842-95583320f8b4`, `c0570f0d-dcfb-42ea-be5a-2eb267d97eef`) because synthetic payments existed.
+- **Admin Cleanup (`npx.cmd supabase db query --remote --yes -f supabase/tests/cleanup_synthetic_test_data.sql`):** Executed cleanly (exit code `0`), removing the synthetic demo payments and synthetic test users.
+- **SQL Security Checks (`npx.cmd supabase db query --remote --yes -f supabase/tests/milestone2_security_checks.sql`):** Executed cleanly (exit code `0`) inside `BEGIN ... ROLLBACK`, verifying `DB-04`, `DB-09`, `DB-10`, `DB-11`, and `DB-12`.
 
----
-
-## 3. Security Test Results (`DB-01` through `DB-12`)
-
-| Test ID | Result | Observed Evidence / Blocker |
-|---|---|---|
-| **DB-01** | **PASS** | Live `node scripts/test-milestone2-rls.mjs`: anonymous access blocked across all 5 tables (`plans:err, profiles:err, policies:err, nominees:err, payments:err`). |
-| **DB-02** | **BLOCKED** | Blocked in `test-milestone2-rls.mjs` by Supabase Auth `email rate limit exceeded` on public `signUp` (remote `public.plans` verified `8` rows via `--read-only`). |
-| **DB-03** | **BLOCKED** | Same `email rate limit exceeded` blocker for creating User A JWT (`pg_class.relacl` confirms `authenticated=r` only on `plans`). |
-| **DB-04** | **BLOCKED** | Same `email rate limit exceeded` blocker; requires `SUPABASE_SERVICE_ROLE_KEY` or `--yes` for `milestone2_security_checks.sql`. |
-| **DB-05** | **BLOCKED** | Same `email rate limit exceeded` blocker for User A / User B JWTs. |
-| **DB-06** | **BLOCKED** | Same `email rate limit exceeded` blocker (`pg_class.relacl` confirms `authenticated=r` on `policies`/`profiles` + `profiles_update_own` policy). |
-| **DB-07** | **BLOCKED** | Same `email rate limit exceeded` blocker (`pg_class.relacl` confirms `authenticated=r` only on `payments`). |
-| **DB-08** | **BLOCKED** | Same `email rate limit exceeded` blocker for User A JWT. |
-| **DB-09** | **BLOCKED** | Same `email rate limit exceeded` blocker (`trg_nominees_share_limit` verified present on `nominees`). |
-| **DB-10** | **BLOCKED** | `SUPABASE_SERVICE_ROLE_KEY` not present in shell env; `supabase db query --remote -f ...` returned `HostedMutationConsentRequiredError` (`--yes` requires user consent). |
-| **DB-11** | **BLOCKED** | Same blocker as `DB-10`. |
-| **DB-12** | **BLOCKED** | Same `HostedMutationConsentRequiredError` blocker for `milestone2_security_checks.sql`. |
-
----
-
-## 4. How to Complete the Blocked Live Tests
-
-Run **either** of these in your own PowerShell terminal (never paste secrets into chat):
-
-- **Option A — Full Node Client + RPC Suite (`DB-01`–`DB-11`):**
-  ```powershell
-  $env:SUPABASE_SERVICE_ROLE_KEY = "<your-service-role-key>"
-  node scripts/test-milestone2-rls.mjs
-  Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY
-  ```
-- **Option B — Rolling-Back SQL Verification (`DB-02`, `DB-03`, `DB-04`, `DB-09`, `DB-10`, `DB-11`, `DB-12`):**
-  ```powershell
-  npx.cmd supabase db query --remote --yes -f supabase/tests/milestone2_security_checks.sql
-  ```
+| Test ID | Verification Script(s) | Final Result | Verification Scope |
+|---|---|---|---|
+| **DB-01** | `scripts/test-milestone2-rls.mjs` | **PASS** | Anonymous access blocked (`42501`) across all 5 tables. |
+| **DB-02** | `scripts/test-milestone2-rls.mjs` | **PASS** | Authenticated user reads all 8 prototype sample plans (`is_demo_sample = true`). |
+| **DB-03** | `scripts/test-milestone2-rls.mjs` | **PASS** | Authenticated `INSERT`, `UPDATE`, and `DELETE` on `plans` denied (`42501`). |
+| **DB-04** | `scripts/test-milestone2-rls.mjs` & `milestone2_security_checks.sql` | **PASS** | Signup trigger creates profile (`Demo Profile`), fallback name, 3 synthetic policies, and 2 nominees (`100%`). |
+| **DB-05** | `scripts/test-milestone2-rls.mjs` | **PASS** | Cross-user RLS isolation confirmed (`userBOwnPayments=1` visible to User B, `0` rows visible to User A). |
+| **DB-06** | `scripts/test-milestone2-rls.mjs` | **PASS** | Protected `profiles` & `policies` fields and direct `DELETE` blocked (`42501`). |
+| **DB-07** | `scripts/test-milestone2-rls.mjs` | **PASS** | Direct client `INSERT`, `UPDATE`, and `DELETE` on `payments` rejected (`42501`). |
+| **DB-08** | `scripts/test-milestone2-rls.mjs` | **PASS** | Direct client `record_verified_demo_payment` RPC denied (`permission denied for function`). |
+| **DB-09** | `scripts/test-milestone2-rls.mjs` & `milestone2_security_checks.sql` | **PASS** | Nominee `<=100%` trigger (`23514`) & concurrency lock (`raceSuccess=1`, `raceRejected23514=true`, `finalSum=90`). |
+| **DB-10** | `scripts/test-milestone2-rls.mjs` & `milestone2_security_checks.sql` | **PASS** | Payment ownership, amount, currency, signature validation, and `ON DELETE RESTRICT` (`23503`) on `policies` & `profiles`. |
+| **DB-11** | `scripts/test-milestone2-rls.mjs` & `milestone2_security_checks.sql` | **PASS** | Payment idempotency replay (`is_duplicate = true`), single increment, and mismatched reuse rejection (`22023`/`23505`). |
+| **DB-12** | `supabase/tests/milestone2_security_checks.sql` | **PASS** | Reproduced `202612010002_seed_plans.sql` `ON CONFLICT` guard verified inside `BEGIN ... ROLLBACK` (`NOT_RUN` in Node). |

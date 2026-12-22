@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1b2150"
+    },
     "ios": {
       "supportsTablet": true
     },
@@ -22,7 +27,20 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-font"
-    ]
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#1b2150",
+          "defaultChannel": "mylic-demo-reminders"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "4db0ee1d-0578-4ef0-90b5-a3dc7edb2b6a"
+      }
+    },
+    "owner": "yogi-79"
   }
 }

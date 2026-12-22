@@ -1,5 +1,6 @@
 import "./global.css";
 import React, { useEffect, useRef, useState } from "react";
+import { BackHandler } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
@@ -11,13 +12,14 @@ import {
   Mukta_800ExtraBold,
 } from "@expo-google-fonts/mukta";
 import { AuthProvider } from "./src/context/AuthContext";
+import { LanguageProvider } from "./src/context/LanguageContext";
 import { useAuth } from "./src/hooks/useAuth";
 import LoadingScreen from "./src/components/LoadingScreen";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import SignUpScreen from "./src/screens/SignUpScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
-import AuthenticatedHomeScreen from "./src/screens/AuthenticatedHomeScreen";
+import MainAppShell from "./src/navigation/MainAppShell";
 
 function AppNavigator() {
   const { session, initializing } = useAuth();
@@ -33,12 +35,28 @@ function AppNavigator() {
     }
   }, [session]);
 
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (session) return false;
+      if (authRoute === "forgot") {
+        setAuthRoute("login");
+        return true;
+      }
+      if (authRoute === "login" || authRoute === "signup") {
+        setAuthRoute("welcome");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [authRoute, session]);
+
   if (initializing) {
     return <LoadingScreen message="Restoring your session…" />;
   }
 
   if (session) {
-    return <AuthenticatedHomeScreen />;
+    return <MainAppShell />;
   }
 
   if (authRoute === "login") {
@@ -78,7 +96,7 @@ function AppNavigator() {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Mukta_400Regular,
     Mukta_500Medium,
     Mukta_600SemiBold,
@@ -86,7 +104,7 @@ export default function App() {
     Mukta_800ExtraBold,
   });
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return (
       <SafeAreaProvider>
         <StatusBar style="light" />
@@ -99,7 +117,9 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <AuthProvider>
-        <AppNavigator />
+        <LanguageProvider>
+          <AppNavigator />
+        </LanguageProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

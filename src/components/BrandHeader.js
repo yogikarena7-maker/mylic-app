@@ -43,7 +43,10 @@ export default function BrandHeader({
         >
           {title}
         </Text>
-        <Text className="mt-0.5 font-mukta-bold text-sm text-gold-300">
+        <Text
+          style={{ includeFontPadding: true }}
+          className="mt-0.5 px-2 font-mukta-bold text-sm text-gold-300 text-center"
+        >
           योगक्षेमं वहाम्यहम्
         </Text>
         {subtitle ? (

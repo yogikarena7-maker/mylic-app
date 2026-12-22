@@ -1,22 +1,25 @@
-import React, { useState } from "react";
+import React, { forwardRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import { COLORS } from "../theme/colors";
 
-export default function AppInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  error = null,
-  secureTextEntry = false,
-  keyboardType = "default",
-  autoCapitalize = "none",
-  autoComplete = "off",
-  returnKeyType = "next",
-  onSubmitEditing,
-  editable = true,
-}) {
+const AppInput = forwardRef(function AppInput(
+  {
+    label,
+    value,
+    onChangeText,
+    placeholder,
+    error = null,
+    secureTextEntry = false,
+    keyboardType = "default",
+    autoCapitalize = "none",
+    autoComplete = "off",
+    returnKeyType = "next",
+    onSubmitEditing,
+    editable = true,
+  },
+  ref
+) {
   const [hidden, setHidden] = useState(secureTextEntry);
 
   return (
@@ -30,10 +33,11 @@ export default function AppInput({
         }`}
       >
         <TextInput
+          ref={ref}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor="#64748b"
           secureTextEntry={secureTextEntry ? hidden : false}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
@@ -49,8 +53,8 @@ export default function AppInput({
             onPress={() => setHidden((prev) => !prev)}
             accessibilityRole="button"
             accessibilityLabel={hidden ? `Show ${label}` : `Hide ${label}`}
-            hitSlop={10}
-            className="p-2 -mr-2"
+            hitSlop={8}
+            className="w-10 h-10 -mr-2 items-center justify-center rounded-xl"
           >
             {hidden ? (
               <Eye size={18} color={COLORS.textSecondary} />
@@ -61,8 +65,15 @@ export default function AppInput({
         ) : null}
       </View>
       {error ? (
-        <Text className="font-mukta text-xs text-rose-600 mt-1">{error}</Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          className="font-mukta text-xs text-rose-700 mt-1"
+        >
+          {error}
+        </Text>
       ) : null}
     </View>
   );
-}
+});
+
+export default AppInput;

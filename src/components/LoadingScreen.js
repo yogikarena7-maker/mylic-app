@@ -13,7 +13,10 @@ export default function LoadingScreen({ message = "Restoring your session…" })
       <Text className="mt-5 text-2xl font-bold text-white tracking-tight">
         MyLIC
       </Text>
-      <Text className="mt-1 text-sm font-bold text-gold-300">
+      <Text
+        style={{ includeFontPadding: true }}
+        className="mt-1 px-2 text-sm font-mukta-bold text-gold-300 text-center"
+      >
         योगक्षेमं वहाम्यहम्
       </Text>
       <ActivityIndicator

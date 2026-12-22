@@ -1,0 +1,118 @@
+{
+  "version": "1.0.0",
+  "embedding_model": "gemini-embedding-001",
+  "embedding_task_type": "RETRIEVAL_DOCUMENT",
+  "embedding_dimensions": 768,
+  "documents": [
+    {
+      "slug": "term-vs-endowment-basics-en",
+      "title": "Term Life Insurance vs. Endowment Plans: Core Differences",
+      "category": "insurance_concept",
+      "language": "en",
+      "source_url": "https://policyholder.gov.in/web/guest/life-insurance",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Concept (IRDAI Policyholder Education)",
+      "is_active": true,
+      "file": "sources/term-vs-endowment-basics-en.md"
+    },
+    {
+      "slug": "grace-period-and-lapse-en",
+      "title": "Premium Grace Period, Policy Lapse, and Revival Rules",
+      "category": "insurance_concept",
+      "language": "en",
+      "source_url": "https://policyholder.gov.in/web/guest/life-insurance",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Concept (IRDAI Policyholder Education)",
+      "is_active": true,
+      "file": "sources/grace-period-and-lapse-en.md"
+    },
+    {
+      "slug": "nomination-and-claims-en",
+      "title": "Life Insurance Nomination, Assignment, and Claim Basics",
+      "category": "insurance_concept",
+      "language": "en",
+      "source_url": "https://policyholder.gov.in/web/guest/life-insurance",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Concept (Insurance Act Sec. 39 / IRDAI)",
+      "is_active": true,
+      "file": "sources/nomination-and-claims-en.md"
+    },
+    {
+      "slug": "beema-niyam-hindi-basics-hi",
+      "title": "जीवन बीमा के बुनियादी नियम: ग्रेस पीरियड, नामांकन और दावा",
+      "category": "insurance_concept",
+      "language": "hi",
+      "source_url": "https://policyholder.gov.in/web/guest/life-insurance",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Concept (IRDAI Policyholder Education - Hindi)",
+      "is_active": true,
+      "file": "sources/beema-niyam-hindi-basics-hi.md"
+    },
+    {
+      "slug": "irdai-free-look-and-grievance-en",
+      "title": "IRDAI Free-Look Cancellation Period and Grievance Redressal",
+      "category": "servicing_guide",
+      "language": "en",
+      "source_url": "https://irdai.gov.in/protection-of-policyholders-interests",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Guidance (IRDAI Policyholder Protection / Bima Bharosa)",
+      "is_active": true,
+      "file": "sources/irdai-free-look-and-grievance-en.md"
+    },
+    {
+      "slug": "lic-public-servicing-overview-en",
+      "title": "LIC Public Policy Servicing Channels and Premium Payment Overview",
+      "category": "servicing_guide",
+      "language": "en",
+      "source_url": "https://licindia.in/customer-services",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Overview (LIC India Customer Services)",
+      "is_active": true,
+      "file": "sources/lic-public-servicing-overview-en.md"
+    },
+    {
+      "slug": "lic-servicing-guide-hi",
+      "title": "एलआईसी पॉलिसी सेवा और प्रीमियम भुगतान मार्गदर्शन",
+      "category": "servicing_guide",
+      "language": "hi",
+      "source_url": "https://licindia.in/pay-premium-online",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Verified Public Overview (LIC India Pay Online - Abridged Hindi)",
+      "is_active": true,
+      "file": "sources/lic-servicing-guide-hi.md"
+    },
+    {
+      "slug": "sample-plan-jeevan-umang-academic-en",
+      "title": "Academic Sample Plan Illustration: Whole-Life Income Structure (Jeevan Umang Prototype)",
+      "category": "plan_sample",
+      "language": "en",
+      "source_url": "https://licindia.in/lic-s-jeevan-umang",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Academic Prototype Sample — Not Official Policy Terms",
+      "is_active": true,
+      "file": "sources/sample-plan-jeevan-umang-academic-en.md"
+    },
+    {
+      "slug": "sample-plan-term-protection-academic-en",
+      "title": "Academic Sample Plan Illustration: Pure Term Protection Structure (Tech-Term Prototype)",
+      "category": "plan_sample",
+      "language": "en",
+      "source_url": "https://licindia.in/lic-s-new-tech-term",
+      "retrieval_date": "2026-12-02",
+      "verification_status": "Academic Prototype Sample — Not Official Policy Terms",
+      "is_active": true,
+      "file": "sources/sample-plan-term-protection-academic-en.md"
+    },
+    {
+      "slug": "mitra-academic-disclaimer-en",
+      "title": "MyLIC Mitra AI Academic Scope, Verification, and Privacy Boundaries",
+      "category": "disclaimer",
+      "language": "en",
+      "source_url": null,
+      "retrieval_date": "2026-12-02",
+      "verification_status": "MyLIC Academic Prototype Governance Policy",
+      "is_active": true,
+      "file": "sources/mitra-academic-disclaimer-en.md"
+    }
+  ]
+}

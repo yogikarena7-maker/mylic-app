@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -31,6 +31,9 @@ export default function SignUpScreen({ onBack, onGoToLogin }) {
   const [submitError, setSubmitError] = useState(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   const handleSignUp = async () => {
     if (submitting) return;
@@ -74,10 +77,10 @@ export default function SignUpScreen({ onBack, onGoToLogin }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-lic-900">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-lic-900">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
@@ -111,7 +114,10 @@ export default function SignUpScreen({ onBack, onGoToLogin }) {
             ) : (
               <View className="bg-white rounded-3xl p-5 border border-slate-200/80">
                 {submitError ? (
-                  <View className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3">
+                  <View
+                    accessibilityLiveRegion="polite"
+                    className="mb-4 rounded-2xl bg-rose-50 border border-rose-200 p-3"
+                  >
                     <Text className="font-mukta text-xs text-rose-700">
                       {submitError}
                     </Text>
@@ -125,37 +131,48 @@ export default function SignUpScreen({ onBack, onGoToLogin }) {
                   placeholder="Demo Student Name"
                   autoCapitalize="words"
                   autoComplete="name"
+                  returnKeyType="next"
+                  onSubmitEditing={() => emailRef.current?.focus()}
                   error={fieldErrors.fullName}
                   editable={!submitting}
                 />
 
                 <AppInput
+                  ref={emailRef}
                   label="Email Address"
                   value={email}
                   onChangeText={setEmail}
                   placeholder="demo.student@example.com"
                   keyboardType="email-address"
                   autoComplete="email"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                   error={fieldErrors.email}
                   editable={!submitting}
                 />
 
                 <AppInput
+                  ref={passwordRef}
                   label="Password"
                   value={password}
                   onChangeText={setPassword}
                   placeholder="At least 6 characters"
                   secureTextEntry
+                  autoComplete="new-password"
+                  returnKeyType="next"
+                  onSubmitEditing={() => confirmRef.current?.focus()}
                   error={fieldErrors.password}
                   editable={!submitting}
                 />
 
                 <AppInput
+                  ref={confirmRef}
                   label="Confirm Password"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   placeholder="Re-enter your password"
                   secureTextEntry
+                  autoComplete="new-password"
                   returnKeyType="done"
                   onSubmitEditing={handleSignUp}
                   error={fieldErrors.confirmPassword}
@@ -169,14 +186,16 @@ export default function SignUpScreen({ onBack, onGoToLogin }) {
                   icon={<UserPlus size={18} color="#ffffff" />}
                 />
 
-                <View className="mt-5 flex-row items-center justify-center gap-1">
+                <View className="mt-4 flex-row items-center justify-center gap-1">
                   <Text className="font-mukta text-sm text-slate-600">
                     Already have an account?
                   </Text>
                   <Pressable
                     onPress={onGoToLogin}
                     disabled={submitting}
+                    accessibilityRole="button"
                     hitSlop={8}
+                    className="min-h-[44px] justify-center px-1.5"
                   >
                     <Text className="font-mukta-bold text-sm text-lic-700">
                       Sign In

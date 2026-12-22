@@ -36,3 +36,13 @@ yarn-error.*
 # OS
 .DS_Store
 Thumbs.db
+
+# Local Archives, Reviews & Scratch Prompts (keep repo clean)
+*.zip
+_milestone*/
+MyLIC_30_Day_Build_Plan*.pdf
+MyLIC_Phase_1_Master_Prompt.md
+prompt*.md
+docs/development/prompt_*.text
+supabase/.temp/
+*.log
